@@ -31,3 +31,27 @@
 **Decision:** Her days are made up from `heather.js`. They are not a record of Heather's.
 
 **Consequences:** Nothing about Heather's real life, and no photo of her, goes into this repo, its days or its commit messages.
+
+## 2027-01-02: Her mind is text Heather can edit
+
+**Context:** Heather designs how AI Heather thinks and talks, and shouldn't need to read code to do it.
+
+**Decision:** Each agent is one page in `agents/`, in Korean, the language AI Heather speaks. The code fills in the facts and checks the answers.
+
+**Consequences:** A change of voice is an edit to one page. Claude's answers never reach the screen unchecked: what the doll can't do is dropped by a `clean` function with a test.
+
+## 2027-01-02: A taste has to show
+
+**Context:** Typing a style into a list felt like filling in a form.
+
+**Decision:** Throwing in one taste makes one outfit and one or two new things to do, and she runs to the mirror to show it right away. Pictures hang in her bedroom.
+
+**Consequences:** Every taste can be taken back in one tap, together with the clothes it brought. The closet keeps the newest 40.
+
+## 2027-01-02: Any AI can build her
+
+**Context:** Heather wants to work with more than one AI and with her own art programs, and she decides by looking, not by reading code.
+
+**Decision:** GitHub is the workshop. Orders are issues, the rules are one page that every Builder reads (`AGENTS.md`), and work comes back as a pull request with tests and before and after pictures that GitHub makes itself.
+
+**Consequences:** Builders can be swapped, or put on the same Order side by side. Nothing reaches `main` without Heather's merge. Pictures are kept under `refs/pictures/`, outside the branches, so a clone stays small.

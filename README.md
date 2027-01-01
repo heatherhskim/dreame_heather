@@ -1,15 +1,17 @@
-# AI Heather
+# dreame_heather
+cus manifest it til u make it
 
-AI Heather is a doll version of me who lives in a dollhouse, in real time. Whenever I open the app she is in the middle of her own day: making coffee, cutting a collage, throwing a techno party for one. She isn't very different from me. She's just another me.
+AI Heather is the me I want to become, as a doll who lives in a dollhouse in real time. Whenever I open the app she is in the middle of her own day: making coffee, cutting a collage, throwing a techno party for one. She is my moodboard, she cheers me on, and she is fun to look in on, like the dollhouse games I grew up playing.
 
 ![AI Heather's house at sunset](images/house.jpg)
 
 ## How she lives
 
 - **On her own clock.** She lives in Paris for now, so the time, the light and the sky outside her windows are Paris's.
-- **From my lists.** What I like, what I make, what I do at home and what I would do in my dream home are written in [`heather.js`](heather.js). Her days come from there.
+- **From my moodboard.** I throw in a style, a picture or something I want to become, and she wears it, does it or hangs it on her wall. It starts from [`heather.js`](heather.js).
 - **In a new outfit every day.** She picks it from the styles I like and says why.
-- **In days written by Claude.** Each file in [`days/`](days) is one day: what she does, what she mutters while doing it, what she wears, and the diary she writes at night. On a date without a file, the app puts a day together from the lists.
+- **With a mind made of four agents.** One plans her day, one talks with me, one turns my tastes into clothes, one paints the house. Each is a page of plain text in [`agents/`](agents).
+- **In days written by Claude.** Each file in [`days/`](days) is one day: what she does, what she mutters while doing it, what she wears, the diary she writes at night, and a note for me. On a date without a file, the app puts a day together from the lists.
 
 ![AI Heather trying a projection on her studio wall](images/night.jpg)
 

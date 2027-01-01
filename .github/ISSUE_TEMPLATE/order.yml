@@ -1,0 +1,35 @@
+name: 오더 · Order
+description: AI Heather에 넣고 싶은 거나 고치고 싶은 거 하나
+body:
+  - type: markdown
+    attributes:
+      value: |
+        **여기 쓴 글이랑 사진은 누구나 볼 수 있어.** 진짜 네 얘기나 얼굴 사진은 쓰지 마.
+        오더 한 장에 일 하나. 두 개가 떠오르면 두 장 써.
+  - type: textarea
+    id: what
+    attributes:
+      label: 뭘 원해? · What
+      description: 만드는 방법 말고, 화면에서 보고 싶은 걸 써.
+      placeholder: 작업실 천장에 미러볼 달아줘. 걔가 춤출 때 돌면서 벽에 빛 조각이 흩어져.
+    validations:
+      required: true
+  - type: textarea
+    id: reference
+    attributes:
+      label: 레퍼런스 · Reference
+      description: 사진은 끌어다 놓으면 돼. 링크도 좋아. 거기서 뭐가 좋은지 한마디 붙여줘.
+      placeholder: 은색 유리 조각, 90년대 클럽 느낌. 크기는 걔 머리만큼.
+  - type: textarea
+    id: done
+    attributes:
+      label: 언제 끝이야? · Done when
+      description: 네가 눈으로 보고 "됐다"고 말할 수 있는 순간.
+      placeholder: 춤출 때만 돌고, 안 출 땐 멈춰 있다. 폰에서도 보인다.
+    validations:
+      required: true
+  - type: textarea
+    id: keep
+    attributes:
+      label: 건드리지 마 · Leave alone
+      placeholder: 벽 화면이랑 가구 자리는 그대로.

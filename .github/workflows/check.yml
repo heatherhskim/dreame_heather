@@ -1,0 +1,67 @@
+# Every pull request is tested and gets pictures of the same moments, before and after,
+# so Heather can decide by looking, whoever built it.
+name: Check
+
+on:
+  pull_request:
+    types: [opened, synchronize, reopened, edited] # edited: the line that names a moment may have changed
+
+concurrency:
+  group: check-${{ github.event.number }}
+  cancel-in-progress: true
+
+jobs:
+  tests:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+      - run: npm test
+
+  pictures:
+    # A pull request from someone else's copy may not write here, so it gets no pictures.
+    if: github.event.pull_request.head.repo.full_name == github.repository
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+      pull-requests: write
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          path: after
+          persist-credentials: false
+      - uses: actions/checkout@v7
+        with:
+          ref: ${{ github.event.pull_request.base.sha }}
+          path: before
+          persist-credentials: false
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+      - name: Take the pictures
+        env:
+          BODY: ${{ github.event.pull_request.body }}
+        run: |
+          npm install --no-save --no-audit --no-fund playwright
+          node after/tools/show.cjs before after pictures
+      # The pictures live under refs/pictures, outside the branches, so the repo stays small.
+      # This also runs when the new page has errors, because the comment lists them.
+      - name: Put them on the pull request
+        if: ${{ !cancelled() && hashFiles('pictures/comment.md') != '' }}
+        env:
+          GH_TOKEN: ${{ github.token }}
+          NUMBER: ${{ github.event.number }}
+        run: |
+          mv pictures/comment.md .
+          cd pictures
+          git init -q
+          git add .
+          git -c user.name='github-actions[bot]' -c user.email='41898282+github-actions[bot]@users.noreply.github.com' \
+            commit -qm "Pictures for pull request $NUMBER"
+          git push -qf "https://x-access-token:$GH_TOKEN@github.com/$GITHUB_REPOSITORY" "HEAD:refs/pictures/$NUMBER"
+          sed -i "s|PICTURES|https://raw.githubusercontent.com/$GITHUB_REPOSITORY/$(git rev-parse HEAD)|g" ../comment.md
+          gh pr comment "$NUMBER" --repo "$GITHUB_REPOSITORY" --edit-last --create-if-none --body-file ../comment.md

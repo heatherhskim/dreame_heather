@@ -363,14 +363,21 @@ const hm24 = m => `${String(Math.floor(m / 60)).padStart(2, '0')}:${String(Math.
 
 /* ---------- her lists ---------- */
 /* heather.js says who she is; the rest is what gets remembered while the app is used */
-const LISTS = ['persona', 'like', 'work', 'home', 'dream', 'style'];
-const START = { ...HEATHER, wish: '', liked: [], disliked: [], salt: 0 };
+const LISTS = ['persona', 'goal', 'like', 'work', 'home', 'dream', 'style'];
+const START = { goal: '', ...HEATHER, wish: '', liked: [], disliked: [], salt: 0, closet: [], things: [], pins: [] };
 
 /* a day without Claude: built from the lists, different every date */
 function localDay(cfg, key) {
   const r = rng(key + cfg.salt + cfg.like + cfg.work + cfg.home + cfg.dream + cfg.style),
     used = new Set(),
-    pool = { like: items(cfg.like), work: items(cfg.work), home: items(cfg.home), dream: items(cfg.dream) };
+    acts = Object.fromEntries((cfg.things || []).map(x => [x.text, x.act])),
+    pool = {
+      like: items(cfg.like),
+      work: items(cfg.work),
+      home: items(cfg.home),
+      dream: items(cfg.dream),
+      things: Object.keys(acts),
+    };
   const take = (...ks) => {
     const all = ks.flatMap(k => pool[k]).filter(t => !used.has(t));
     const src = all.length ? all : ks.flatMap(k => pool[k]);
@@ -395,7 +402,7 @@ function localDay(cfg, key) {
         }[a] || `${t} 생각하면서 ${ACTS[a].t}`;
   const free = (m, alt, ...ks) => {
       const t = take(...ks);
-      let a = t ? actOf(t) : alt;
+      let a = t ? acts[t] || actOf(t) : alt;
       if (a === 'sleep') a = 'records';
       put(m, a, t ? verb(t, a) : ACTS[alt].t);
     },
@@ -412,13 +419,13 @@ function localDay(cfg, key) {
   put(812 + j(14), 'cook', '늦은 점심 만들기');
   put(850 + j(8), 'tea', '점심 먹기');
   free(886 + j(10), 'collage', 'work');
-  free(975 + j(12), 'photo', 'home');
+  free(975 + j(12), 'photo', 'home', 'things');
   free(1018 + j(10), 'window', 'dream');
-  free(1074 + j(12), 'records', 'like');
+  free(1074 + j(12), 'records', 'like', 'things');
   put(1142 + j(12), 'cook', '저녁 만들기');
   put(1186 + j(8), 'tea', '저녁 먹기');
   free(1222 + j(10), 'music', 'work', 'home');
-  free(1290 + j(10), 'dance', 'dream', 'like');
+  free(1290 + j(10), 'dance', 'dream', 'like', 'things');
   put(1352 + j(10), 'bath');
   put(1396 + j(8), 'write');
   return { key, by: 'local', blocks: B.sort((a, b) => a.m - b.m), ...chooseLook(cfg, key) };
@@ -428,20 +435,22 @@ function chooseLook(cfg, key, skip) {
     words = items(cfg.style)
       .flatMap(w => [w, ...w.split(' ')])
       .filter(w => w.length > 1);
-  const best = LOOKS.map((l, i) => {
-    const hit = words.find(w => l.tags.toLowerCase().includes(w.toLowerCase()));
-    return {
-      l,
-      i,
-      hit,
-      s:
-        (hit ? 1.1 : 0) +
-        r() +
-        (cfg.liked.includes(l.name) ? 0.25 : 0) -
-        (cfg.disliked.includes(l.name) ? 2 : 0) -
-        (l.name === skip ? 9 : 0),
-    };
-  }).sort((a, b) => b.s - a.s)[0];
+  const best = [...LOOKS, ...(cfg.closet || [])]
+    .map((l, i) => {
+      const hit = words.find(w => (l.tags || '').toLowerCase().includes(w.toLowerCase()));
+      return {
+        l,
+        i,
+        hit,
+        s:
+          (hit ? 1.1 : 0) +
+          r() +
+          (cfg.liked.includes(l.name) ? 0.25 : 0) -
+          (cfg.disliked.includes(l.name) ? 2 : 0) -
+          (l.name === skip ? 9 : 0),
+      };
+    })
+    .sort((a, b) => b.s - a.s)[0];
   const why = best.hit
     ? [
         `"${best.hit}" 좋아한다며. 그래서 이걸로 골랐어.`,
@@ -482,30 +491,11 @@ function cleanDay(d, key, cfg) {
     look: look || chooseLook(cfg, key).look,
     why: String(d.why || '').slice(0, 140) || '오늘은 이게 당겼어.',
     diary: String(d.diary || '').slice(0, 400),
+    note: String(d.note || '').slice(0, 120),
   };
 }
 
-/* ---------- prompts ---------- */
-const who = c =>
-  `너는 "AI Heather"야. 진짜 Heather의 또 다른 나이고, 인형의 집에서 실시간으로 살아. 성격: ${c.persona}\n좋아하는 것: ${c.like}\n하는 일: ${c.work}\n집에서 하는 일: ${c.home}\n드림홈에서 하고 싶은 일: ${c.dream}\n좋아하는 스타일: ${c.style}`;
-const dayPrompt = (
-  c,
-  key,
-) => `${who(c)}\n\n${CITIES[c.city].n}에 사는 네 ${key} 하루를 짜줘. 위 목록을 구체적으로 섞고, 매일 똑같지 않게, 진짜 사람이 사는 것처럼 작은 일이 이어지게 해줘.
-전에 좋아한 착장: ${c.liked.slice(-6).join(' / ') || '없음'}. 별로였던 착장: ${c.disliked.slice(-6).join(' / ') || '없음'}.
-
-JSON 하나만 답해:
-{"blocks":[{"t":"00:00","act":"film","text":"벽에 영화 틀어놓고 보기","say":"이 장면 색감 봐"}, ...],"look":{...},"why":"이 옷을 고른 이유 한 문장","diary":"밤에 쓸 일기 두세 문장"}
-- blocks는 00:00부터 하루 끝까지 16~20개, 시간 순서. 자는 시간도 넣어.
-- act는 이 중에서만: ${Object.entries(ACTS)
-  .map(([k, v]) => `${k}(${v.t})`)
-  .join(', ')}
-- text는 지금 뭘 하는지 20자 안쪽 한국어("~하기"로 끝내기). say는 혼잣말 20자 안쪽, 반말, 이모지 없이.
-- look은 오늘 입을 옷이고 스타일에 맞게 새로 만들어. 형식: {"name":"짧은 이름","parts":["옷 이름 3~4개"],"top":{"k":"halter|tank|tee|blouse|knit|corset|dress","c":"#hex","p":"무늬","c2":"#hex"},"sleeve":{"k":"puff|short|long|bell","c":"#hex"},"skirt":{"c":"#hex","p":"무늬","c2":"#hex","len":0.22~0.56,"flare":0.17~0.32,"hem":"#hex(레이스 단, 선택)"},"pants":{"c":"#hex","w":1.2},"outer":{"c":"#hex","p":"무늬","len":-0.3~0,"fur":"#hex(선택)"},"legs":{"c":"#hex","p":"무늬","c2":"#hex","k":"sock(선택)"},"shoes":{"k":"jane|boot","c":"#hex"},"collar":"#hex(선택)","bow":"#hex(선택)","hair":{"k":"down|up","bow":"#hex(선택)","beret":"#hex(선택)"}}. 무늬: ${PT.join(', ')}. skirt와 pants는 하나만. 안 쓰는 건 빼.`;
-const chatPrompt = (c, now, log) =>
-  `${who(c)}\n\n지금 ${CITIES[c.city].n} ${hm(now.m)}, 너는 ${ROOMS[now.room].name}에서 "${now.text}" 하고 있고 ${now.look}을(를) 입고 있어. 진짜 Heather가 말을 걸었어.\n${log.map(l => (l.me ? 'Heather: ' : 'AI Heather: ') + l.t).join('\n')}\n\nAI Heather의 다음 말만 써. 한두 문장, 반말, 이모지 없이. 지금 하고 있는 일이 자연스럽게 묻어나게.`;
-const housePrompt = t =>
-  `인형의 집 색을 정해줘. 원하는 집: "${t}"\nJSON 하나만 답해: {"name":"집 이름 8자 안쪽","facade":"#외벽","trim":"#몰딩(아주 밝거나 금빛)","roof":"#지붕","metal":"#금속","wood":"#가구 나무","floor":"#마루","fabric":"#주 천","fabric2":"#진한 포인트 천","leaf":"#식물","walls":{"bedroom":["무늬","#바탕","#무늬색"],"closet":[...],"kitchen":[...],"bath":[...],"studio":[...]},"tile":["#","#"],"tile2":["#","#"]}\n무늬는 plain, floral, stripe, ribbonstripe, damask, stars, dots 중 하나. 벽 바탕색은 방마다 다르지만 서로 어울리게, 바탕과 무늬색은 은은하게 차이 나게.`;
+/* ---------- a house painted from words ---------- */
 function cleanHouse(h) {
   const B = STYLES.romantic;
   if (!h || !HEX.test(h.facade)) return null;

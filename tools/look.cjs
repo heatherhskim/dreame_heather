@@ -21,16 +21,17 @@ function playwright() {
   throw new Error('Playwright is missing: npm i -g playwright && npx playwright install chromium');
 }
 
-async function open({ w = 1400, h = 900, page = process.env.PAGE || '' } = {}) {
-  const { url, close } = await serve();
+async function open({ w = 1400, h = 900, page = process.env.PAGE || '', root } = {}) {
+  const { url, close } = await serve(0, root);
   const browser = await playwright().chromium.launch({
+    channel: process.env.CI ? 'chrome' : undefined, // GitHub's machines come with Chrome
     args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'],
   });
   const tab = await browser.newPage({ viewport: { width: +w, height: +h } });
   const problems = [];
   tab.on('pageerror', e => problems.push(e.message));
   tab.on('console', m => m.type() === 'error' && problems.push(m.text()));
-  await tab.goto(url + page);
+  await tab.goto(url + page, { waitUntil: 'networkidle' }); // today's file has arrived too
   await tab.waitForFunction('window.ready', { timeout: 60000 });
   const end = async () => {
     await browser.close();

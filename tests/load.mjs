@@ -13,8 +13,8 @@ const THREE = createRequire(import.meta.url)(path.join(root, 'vendor/three.min.j
 console.warn = warn;
 
 const names =
-  'HEATHER START LISTS ACTS LINES LOOKS SPOTS ROOMS STYLES CITIES POSES actOf items localDay chooseLook blockAt cleanDay cleanLook cleanHouse clockIn sunAlt wearFor';
-const code = ['heather.js', 'src/util.js', 'src/doll.js', 'src/house.js', 'src/life.js'].map(read).join('\n');
+  'HEATHER START LISTS ACTS LINES LOOKS SPOTS ROOMS STYLES CITIES POSES actOf items localDay chooseLook blockAt cleanDay cleanLook cleanHouse clockIn sunAlt wearFor KINDS sortTaste cleanTaste addTaste dropTaste cleanTalk replan partSay ask fill dayBefore dayName';
+const code = ['heather.js', 'src/util.js', 'src/doll.js', 'src/house.js', 'src/life.js', 'src/mind.js'].map(read).join('\n');
 const box = vm.createContext({ THREE, console, Intl });
 export const app = vm.runInContext(`${code}\n;({ ${names.split(' ').join(', ')} })`, box);
 

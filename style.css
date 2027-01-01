@@ -504,7 +504,7 @@ textarea {
   display: flex;
   flex-direction: column;
   gap: 8px;
-  max-height: 100%;
+  min-height: calc(100% - 60px);
   margin-bottom: 12px;
 }
 .log p {
@@ -530,6 +530,131 @@ textarea {
 .ask button.main {
   width: auto;
   flex: none;
+}
+.throw {
+  position: static;
+}
+.wide {
+  width: 100%;
+  margin: 10px 0 18px;
+}
+.x {
+  min-width: 30px;
+  min-height: 30px;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: none;
+  font-size: 18px;
+  line-height: 1;
+  color: #7d5f67;
+}
+.chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 7px;
+  margin: 0 0 18px;
+}
+.chip {
+  display: inline-flex;
+  align-items: center;
+  min-height: 38px;
+  padding: 2px 4px 2px 13px;
+  border: 2px solid var(--ink);
+  border-radius: 19px;
+  background: #fff;
+  font:
+    15.5px/1.3 'Gowun Dodum',
+    sans-serif;
+}
+button.chip {
+  padding: 2px 13px;
+  text-align: left;
+}
+.card {
+  margin: 0 0 20px;
+  padding: 12px 14px;
+  background: #fff;
+  border: 2px solid var(--ink);
+  border-radius: 12px;
+  box-shadow: 4px 4px 0 var(--pink);
+}
+.card b {
+  font: 700 18px/1.3 var(--px);
+}
+#body .card p {
+  margin: 5px 0 0;
+}
+.card .row {
+  flex-wrap: nowrap;
+  margin: 12px 0 0;
+}
+.card .row button {
+  flex: none;
+}
+.note {
+  margin: 2px 2px 18px;
+  padding: 11px 15px 13px;
+  background: #fbedbd;
+  border: 2px solid var(--ink);
+  border-radius: 3px;
+  transform: rotate(-0.7deg);
+}
+.note b {
+  font: 700 14.5px var(--px);
+  color: var(--rose);
+}
+#body .note p {
+  margin: 3px 0 0;
+  font-size: 17px;
+  word-break: keep-all;
+}
+.pins {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 10px;
+  margin: 0 0 20px;
+}
+.pin {
+  position: relative;
+  aspect-ratio: 1;
+}
+.pin img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  border: 2px solid var(--ink);
+  border-radius: 8px;
+}
+.pin .x {
+  position: absolute;
+  top: -8px;
+  right: -8px;
+  border: 2px solid var(--ink);
+  background: var(--cream);
+}
+.idea {
+  align-self: flex-end;
+}
+.log .did {
+  align-self: center;
+  max-width: 100%;
+  padding: 0 8px;
+  border: 0;
+  background: none;
+  font-size: 14px;
+  line-height: 1.4;
+  text-align: center;
+  color: #6b5a60;
+}
+details {
+  margin: 0 0 18px;
+}
+summary {
+  min-height: 34px;
+  font: 700 17px/1.6 var(--px);
+  cursor: pointer;
 }
 @media (max-width: 899px) {
   #sheet {

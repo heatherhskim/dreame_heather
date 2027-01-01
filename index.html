@@ -58,10 +58,11 @@
     <script src="src/doll.js"></script>
     <script src="src/house.js"></script>
     <script src="src/life.js"></script>
+    <script src="src/mind.js"></script>
     <script src="src/main.js"></script>
     <script>
       /* keeps a copy so the app opens without internet */
-      if (location.protocol.startsWith('http')) navigator.serviceWorker?.register('sw.js');
+      if (location.protocol.startsWith('http')) navigator.serviceWorker?.register('sw.js').catch(() => {});
     </script>
   </body>
 </html>

@@ -14,6 +14,7 @@ Before writing, read `heather.js` and the last three days. She remembers them: a
 - `look`: a new outfit in one of her styles, made of the shapes and fabrics in `cleanLook` in `src/life.js`.
 - `why`: one sentence on why she chose it.
 - `diary`: two or three sentences, as she would write them for herself.
+- `note`: one or two sentences for the real Heather, under 60 letters. One tiny thing to do today, tied to this day of hers. No "you can do it", no blame.
 
 ## Her voice
 
