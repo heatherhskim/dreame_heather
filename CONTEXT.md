@@ -8,7 +8,21 @@ The doll who lives in the house. "She" in these docs.
 _Avoid_: Character, bot, user
 
 **Lists**:
-What Heather wrote in `heather.js`: what she likes, makes, does at home, and would do in her dream home, plus the styles she likes.
+Who she wants to be, the styles she likes, what she likes, makes and does at home, and what she would do in her dream home. They start from `heather.js`.
+
+**Moodboard**:
+The Lists and pictures as Heather sees and changes them on screen.
+_Avoid_: Profile, settings
+
+**Taste**:
+One thing thrown into the Moodboard, in words or as a picture.
+
+**Agent**:
+One job for Claude, written as one page in `agents/`.
+_Avoid_: Prompt, bot
+
+**Closet**:
+Every Look she can choose from. Some were there from the start, others came from a Taste.
 
 **Day**:
 Everything AI Heather does on one date in her own city, with the Look and the diary that go with it.
@@ -16,6 +30,9 @@ Everything AI Heather does on one date in her own city, with the Look and the di
 **Written Day**:
 A Day that Claude wrote ahead, kept in `days/`.
 _Avoid_: Schedule, script
+
+**Note**:
+One or two sentences AI Heather leaves for Heather each Day.
 
 **Block**:
 One part of a Day: a time, an Activity, what she is doing in words, and what she says.
