@@ -1,8 +1,10 @@
-# Every pull request is tested and gets pictures of the same four moments, before and after,
+# Every pull request is tested and gets pictures of the same moments, before and after,
 # so Heather can decide by looking, whoever built it.
 name: Check
 
-on: pull_request
+on:
+  pull_request:
+    types: [opened, synchronize, reopened, edited] # edited: the line that names a moment may have changed
 
 concurrency:
   group: check-${{ github.event.number }}
@@ -41,6 +43,8 @@ jobs:
         with:
           node-version: 22
       - name: Take the pictures
+        env:
+          BODY: ${{ github.event.pull_request.body }}
         run: |
           npm install --no-save --no-audit --no-fund playwright
           node after/tools/show.cjs before after pictures

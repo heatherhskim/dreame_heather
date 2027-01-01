@@ -1,7 +1,9 @@
 /*
-  Takes the same four moments of two copies of the app, so a change can be judged by looking.
+  Takes the same moments of two copies of the app, so a change can be judged by looking.
     node tools/show.cjs <old copy> <new copy> <folder for the pictures>
   GitHub runs it on every pull request: see .github/workflows/check.yml
+  A line in the pull request adds the moment the change is about, and it comes first:
+    Moment: __H.act('dance')
 */
 const fs = require('fs');
 const path = require('path');
@@ -11,8 +13,9 @@ const MOMENTS = [
   { name: 'noon', says: 'Noon', w: 1400, h: 900, run: '__H.at(12 * 60, false)' },
   { name: 'night', says: '9 pm, up close', w: 1400, h: 900, run: '__H.at(21 * 60, true)' },
   { name: 'phone', says: 'On a phone', w: 390, h: 844, run: '__H.at(14 * 60, true)' },
-  { name: 'moodboard', says: 'Moodboard', w: 390, h: 844, run: "__H.at(14 * 60, true); __H.openTab('me')" },
 ];
+const asked = (process.env.BODY || '').match(/^Moment:[ \t]*`?([^`\r\n]+)/m);
+if (asked) MOMENTS.unshift({ name: 'change', says: 'This change', w: 1400, h: 900, run: asked[1] });
 
 async function shoot(root, file, { w, h, run }) {
   const { tab, problems, end } = await open({ w, h, root });

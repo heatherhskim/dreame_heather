@@ -21,7 +21,7 @@ She is made for one person first. When she works for Heather, other people could
 
 1. **Order.** Heather writes an issue with the form: what, reference, done when, leave alone.
 2. **Build.** A Builder takes it on its own branch and follows `AGENTS.md`. Several can work at the same time, or two can try the same Order.
-3. **Show.** It comes back as a pull request. GitHub tests it and adds pictures of the same four moments, before and after.
+3. **Show.** It comes back as a pull request. GitHub tests it and adds before and after pictures: the moment the change is about, the house at noon, her at night, and a phone.
 4. **Choose.** Heather merges it or writes in a comment what to change. What is merged is live.
 
 ## Where things are
@@ -37,7 +37,7 @@ She is made for one person first. When she works for Heather, other people could
 - `src/util.js`: fabric patterns and shapes the others share.
 - `sw.js` and `manifest.webmanifest`: what makes the App installable and able to open without internet.
 - `vendor/` and `fonts/`: three.js and the fonts, with their licences.
-- `.github/`: the Order form, and the check that runs on every pull request. Its four moments are in `tools/show.cjs`.
+- `.github/`: the Order form, and the check that runs on every pull request. `tools/show.cjs` takes its pictures.
 
 ## Changing something
 

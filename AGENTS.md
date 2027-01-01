@@ -17,7 +17,7 @@ An Order is an issue with four parts: what, reference, done when, leave alone. W
 1. One Order, one branch, from the newest `main`.
 2. Build what it asks for. Anything else you notice goes into the pull request as a suggestion.
 3. Look at the moment the Order is about with `npm run look`, and fix what looks wrong before anyone else sees it. Then run `npm test`.
-4. Open a pull request: what Heather will see, which issue it closes, and what you couldn't check. GitHub adds the test result and the before and after pictures.
+4. Open a pull request: what Heather will see, which issue it closes, and what you couldn't check. Name the moment the change shows best on a line of its own, such as `Moment: __H.act('dance')`. GitHub adds the test result and the before and after pictures, that moment first.
 
 It is ready for her when the checks are green and the pictures show "done when".
 
