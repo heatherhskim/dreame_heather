@@ -1,0 +1,12 @@
+{
+  "name": "ai-heather",
+  "version": "0.1.0",
+  "private": true,
+  "description": "A doll version of Heather who lives in a dollhouse, in real time.",
+  "scripts": {
+    "start": "node tools/serve.cjs",
+    "test": "node --test",
+    "look": "node tools/look.cjs",
+    "claude": "node tools/build-claude.cjs"
+  }
+}

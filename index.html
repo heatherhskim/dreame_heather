@@ -1,0 +1,67 @@
+<!doctype html>
+<html lang="ko">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>AI Heather</title>
+    <meta name="description" content="A doll version of Heather who lives in a dollhouse, in real time." />
+    <meta name="theme-color" content="#e7aeb2" />
+    <link rel="manifest" href="manifest.webmanifest" />
+    <link rel="icon" href="icons/icon-192.png" />
+    <link rel="apple-touch-icon" href="icons/apple-touch-icon.png" />
+    <link rel="stylesheet" href="style.css" />
+  </head>
+  <body>
+    <div id="sky">
+      <div id="stars"></div>
+      <svg id="city" viewBox="0 0 1600 220" preserveAspectRatio="xMidYMax slice" aria-hidden="true">
+        <path id="path" fill="currentColor"></path>
+      </svg>
+    </div>
+    <canvas id="c" aria-label="AI Heather가 사는 인형의 집"></canvas>
+    <div id="load">집 짓는 중…</div>
+    <header>
+      <h1>AI Heather</h1>
+      <p><span id="when"></span> <span id="what"></span></p>
+    </header>
+    <div id="say" role="status"></div>
+    <section id="dock" aria-label="하루와 메뉴">
+      <div id="bar">
+        <div id="segs"></div>
+        <input id="scrub" type="range" min="0" max="1439" step="1" aria-label="하루 시간 미리 보기" />
+        <div id="mark"></div>
+        <div id="ticks" aria-hidden="true">
+          <span>0시</span><span>6시</span><span>12시</span><span>18시</span><span>24시</span>
+        </div>
+      </div>
+      <div id="row">
+        <div id="tabs"></div>
+        <div id="tools">
+          <button id="back" type="button" hidden>지금으로</button>
+          <button id="play" type="button">빨리 감기</button>
+          <button id="cam" type="button">헤더 따라가기</button>
+          <button id="only" type="button">화면만</button>
+        </div>
+      </div>
+    </section>
+    <aside id="sheet" hidden aria-labelledby="title">
+      <div>
+        <h2 id="title"></h2>
+        <button id="close" type="button">닫기</button>
+      </div>
+      <div id="body"></div>
+    </aside>
+    <div id="toast" role="status"></div>
+    <script src="vendor/three.min.js"></script>
+    <script src="heather.js"></script>
+    <script src="src/util.js"></script>
+    <script src="src/doll.js"></script>
+    <script src="src/house.js"></script>
+    <script src="src/life.js"></script>
+    <script src="src/main.js"></script>
+    <script>
+      /* keeps a copy so the app opens without internet */
+      if (location.protocol.startsWith('http')) navigator.serviceWorker?.register('sw.js');
+    </script>
+  </body>
+</html>

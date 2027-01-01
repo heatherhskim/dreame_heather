@@ -1,0 +1,563 @@
+/* Fonts live in the repo so the app works without internet. Licences are next to them. */
+@font-face {
+  font-family: Galmuri11;
+  font-weight: 400;
+  font-display: swap;
+  src: url(fonts/Galmuri11.woff2) format('woff2');
+}
+@font-face {
+  font-family: Galmuri11;
+  font-weight: 700;
+  font-display: swap;
+  src: url(fonts/Galmuri11-Bold.woff2) format('woff2');
+}
+@font-face {
+  font-family: 'Gowun Dodum';
+  font-display: swap;
+  src: url(fonts/GowunDodum-korean.woff2) format('woff2');
+  unicode-range: U+AC00-D7A3, U+3131-318E, U+3200-321C, U+3260-327B;
+}
+@font-face {
+  font-family: 'Gowun Dodum';
+  font-display: swap;
+  src: url(fonts/GowunDodum-latin.woff2) format('woff2');
+  unicode-range: U+0000-00FF, U+2000-206F, U+2190-2193, U+2212;
+}
+/* end of fonts */
+:root {
+  --ink: #17161a;
+  --pink: #e7aeb2;
+  --rose: #b94c5c;
+  --cream: #fff7f1;
+  --px: Galmuri11, 'Apple SD Gothic Neo', 'Malgun Gothic', sans-serif;
+}
+* {
+  box-sizing: border-box;
+  min-width: 0;
+}
+html,
+body {
+  height: 100%;
+}
+body {
+  margin: 0;
+  overflow: hidden;
+  color-scheme: light;
+  background: #9cc4ee;
+  color: var(--ink);
+  font:
+    16px/1.55 'Gowun Dodum',
+    'Apple SD Gothic Neo',
+    'Malgun Gothic',
+    sans-serif;
+  -webkit-tap-highlight-color: transparent;
+}
+button,
+input,
+select,
+textarea {
+  font: inherit;
+  color: inherit;
+}
+button {
+  font-family: var(--px);
+  font-size: 15px;
+  min-height: 44px;
+  padding: 6px 14px;
+  border: 2px solid var(--ink);
+  border-radius: 12px;
+  background: var(--cream);
+  cursor: pointer;
+}
+button:hover {
+  background: #fde4e2;
+}
+button[aria-pressed='true'],
+button.on {
+  background: var(--pink);
+}
+button.main {
+  background: var(--ink);
+  color: var(--cream);
+  width: 100%;
+  margin-bottom: 16px;
+}
+.ask button.main {
+  margin: 0;
+}
+button.main:hover {
+  background: #3a2c33;
+}
+:focus-visible {
+  outline: 3px solid var(--rose);
+  outline-offset: 2px;
+}
+[hidden] {
+  display: none !important;
+}
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation: none !important;
+    transition: none !important;
+  }
+}
+#sky,
+#stars,
+#c {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+#sky {
+  overflow: hidden;
+}
+#stars {
+  opacity: 0;
+  background:
+    radial-gradient(1.5px 1.5px at 12% 18%, #fff, transparent), radial-gradient(1.5px 1.5px at 28% 42%, #fff, transparent),
+    radial-gradient(2px 2px at 44% 9%, #fff, transparent), radial-gradient(1.5px 1.5px at 61% 30%, #fff, transparent),
+    radial-gradient(2px 2px at 78% 14%, #fff, transparent), radial-gradient(1.5px 1.5px at 91% 38%, #fff, transparent),
+    radial-gradient(1.5px 1.5px at 7% 55%, #fff, transparent);
+  background-size: 420px 340px;
+}
+#city {
+  position: absolute;
+  left: -6%;
+  bottom: 0;
+  width: 112%;
+  height: min(34%, 300px);
+}
+#c {
+  display: block;
+  touch-action: none;
+  cursor: grab;
+}
+#c:active {
+  cursor: grabbing;
+}
+#load {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  font: 17px var(--px);
+  padding: 24px;
+  text-align: center;
+}
+header {
+  position: absolute;
+  left: 16px;
+  top: 14px;
+  max-width: calc(100% - 32px);
+  padding: 9px 15px 10px;
+  background: var(--cream);
+  border: 2px solid var(--ink);
+  border-radius: 14px;
+}
+h1 {
+  margin: 0;
+  font: 700 24px/1.15 var(--px);
+}
+header p {
+  margin: 3px 0 0;
+  font: 15px/1.45 var(--px);
+}
+#when {
+  color: var(--rose);
+}
+#say {
+  position: absolute;
+  left: 0;
+  top: 0;
+  max-width: min(260px, 70vw);
+  padding: 8px 13px;
+  background: #fff;
+  border: 2px solid var(--ink);
+  border-radius: 14px;
+  font: 15px/1.4 var(--px);
+  text-align: center;
+  word-break: keep-all;
+  opacity: 0;
+  transition: opacity 0.2s;
+  pointer-events: none;
+}
+#say::after {
+  content: '';
+  position: absolute;
+  left: 50%;
+  bottom: -8px;
+  width: 12px;
+  height: 12px;
+  margin-left: -6px;
+  background: #fff;
+  border: solid var(--ink);
+  border-width: 0 2px 2px 0;
+  transform: rotate(45deg);
+}
+#say.on {
+  opacity: 1;
+}
+#toast {
+  position: absolute;
+  left: 50%;
+  top: 96px;
+  transform: translateX(-50%);
+  max-width: calc(100% - 32px);
+  padding: 9px 16px;
+  border-radius: 12px;
+  background: var(--ink);
+  color: var(--cream);
+  font: 15px/1.4 var(--px);
+  opacity: 0;
+  transition: opacity 0.2s;
+  pointer-events: none;
+}
+#toast.on {
+  opacity: 1;
+}
+.clean header,
+.clean #dock,
+.clean #sheet {
+  display: none;
+}
+#dock {
+  position: absolute;
+  left: 50%;
+  bottom: 14px;
+  transform: translateX(-50%);
+  width: min(900px, calc(100% - 24px));
+  padding: 12px 14px;
+  background: var(--cream);
+  border: 2px solid var(--ink);
+  border-radius: 16px;
+  display: grid;
+  gap: 10px;
+}
+#bar {
+  position: relative;
+  height: 30px;
+  margin-bottom: 17px;
+}
+#segs {
+  position: absolute;
+  inset: 0;
+  border: 2px solid var(--ink);
+  border-radius: 9px;
+  overflow: hidden;
+  background: #efe0da;
+}
+#segs i {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  box-shadow: inset -1px 0 rgba(23, 22, 26, 0.35);
+}
+#mark {
+  position: absolute;
+  top: -5px;
+  bottom: -5px;
+  width: 5px;
+  margin-left: -2.5px;
+  border-radius: 3px;
+  background: var(--ink);
+  box-shadow: 0 0 0 2px var(--cream);
+  pointer-events: none;
+}
+#scrub {
+  position: absolute;
+  inset: -7px 0;
+  width: 100%;
+  height: 44px;
+  margin: 0;
+  opacity: 0;
+  cursor: ew-resize;
+}
+#scrub:focus-visible ~ #mark {
+  box-shadow: 0 0 0 3px var(--rose);
+}
+#ticks {
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: 33px;
+  display: flex;
+  justify-content: space-between;
+  font: 13px/1 var(--px);
+  color: #5f5257;
+}
+#row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  justify-content: space-between;
+}
+#tabs,
+#tools {
+  display: flex;
+  gap: 6px;
+  flex-wrap: wrap;
+}
+#tools button {
+  background: none;
+  border-color: transparent;
+  padding-inline: 8px;
+  text-decoration: underline;
+  text-underline-offset: 4px;
+  text-decoration-thickness: 1px;
+}
+#back {
+  color: var(--rose);
+}
+@media (max-width: 640px) {
+  #dock {
+    padding: 10px;
+    bottom: 8px;
+    gap: 6px;
+  }
+  #tabs {
+    width: 100%;
+    flex-wrap: nowrap;
+  }
+  #tabs button {
+    flex: 1 1 auto;
+    padding-inline: 4px;
+    font-size: 14px;
+  }
+  #tools {
+    width: 100%;
+    justify-content: space-between;
+  }
+  #tools button {
+    font-size: 14px;
+    padding-inline: 3px;
+    min-height: 40px;
+  }
+}
+#sheet {
+  position: absolute;
+  right: 16px;
+  top: 16px;
+  bottom: 172px;
+  width: 372px;
+  display: flex;
+  flex-direction: column;
+  background: var(--cream);
+  border: 2px solid var(--ink);
+  border-radius: 16px;
+  overflow: hidden;
+}
+#sheet > div:first-child {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 7px 8px 7px 18px;
+  background: var(--pink);
+  border-bottom: 2px solid var(--ink);
+}
+#sheet h2 {
+  margin: 0;
+  font: 700 19px var(--px);
+}
+#close {
+  min-height: 38px;
+  padding: 2px 12px;
+}
+#body {
+  overflow-y: auto;
+  padding: 16px 18px 18px;
+  flex: 1;
+  overscroll-behavior: contain;
+}
+#body h3 {
+  margin: 0 0 6px;
+  font: 700 17px/1.4 var(--px);
+}
+#body p {
+  margin: 0 0 12px;
+}
+.hint {
+  color: #6b5a60;
+  font-size: 14.5px;
+  line-height: 1.45;
+}
+.day {
+  list-style: none;
+  margin: 0 0 16px;
+  padding: 0;
+}
+.day button {
+  display: grid;
+  grid-template-columns: 52px 1fr auto;
+  gap: 8px;
+  align-items: center;
+  width: 100%;
+  text-align: left;
+  border: 0;
+  border-radius: 9px;
+  background: none;
+  font:
+    15.5px/1.35 'Gowun Dodum',
+    sans-serif;
+  padding: 5px 8px;
+  box-shadow: inset 5px 0 var(--c);
+}
+.day button time {
+  font: 14px var(--px);
+  padding-left: 5px;
+}
+.day em {
+  font-style: normal;
+  font-size: 13.5px;
+  color: #6b5a60;
+}
+.day button:hover {
+  background-color: #fdeae7;
+}
+.day .now button {
+  background: #f9d3d4;
+}
+.day .now span {
+  font-weight: 700;
+}
+.diary {
+  padding: 12px 14px;
+  background: #fff;
+  border: 1.5px dashed #b58a8f;
+  border-radius: 10px;
+}
+.why {
+  font-size: 17px;
+}
+.sw {
+  display: flex;
+  gap: 6px;
+  margin: 0 0 12px;
+}
+.sw i {
+  width: 34px;
+  height: 34px;
+  border-radius: 50%;
+  border: 2px solid var(--ink);
+}
+.parts {
+  margin: 0 0 14px;
+  padding-left: 20px;
+}
+.row {
+  display: flex;
+  gap: 8px;
+  flex-wrap: wrap;
+  margin-bottom: 10px;
+}
+.f {
+  display: block;
+  margin-bottom: 15px;
+}
+.f b {
+  display: block;
+  font: 700 15.5px/1.4 var(--px);
+}
+.f .hint {
+  display: block;
+  margin-bottom: 5px;
+}
+textarea,
+input,
+select {
+  width: 100%;
+  padding: 9px 11px;
+  border: 2px solid var(--ink);
+  border-radius: 10px;
+  background: #fff;
+  line-height: 1.5;
+  min-height: 44px;
+}
+textarea {
+  resize: vertical;
+}
+.styles {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+  margin-bottom: 18px;
+}
+.styles button {
+  text-align: left;
+  padding: 10px;
+}
+.styles .sw {
+  margin: 0 0 6px;
+  gap: 0;
+}
+.styles .sw i {
+  width: 26px;
+  height: 26px;
+  margin-right: -5px;
+}
+.styles b {
+  font-size: 15px;
+}
+.log {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  max-height: 100%;
+  margin-bottom: 12px;
+}
+.log p {
+  margin: 0 !important;
+  max-width: 84%;
+  padding: 8px 13px;
+  border: 2px solid var(--ink);
+  border-radius: 14px;
+  background: #fff;
+  align-self: flex-start;
+  overflow-wrap: anywhere;
+}
+.log .me {
+  align-self: flex-end;
+  background: var(--pink);
+}
+.ask {
+  display: flex;
+  gap: 8px;
+  position: sticky;
+  bottom: 0;
+}
+.ask button.main {
+  width: auto;
+  flex: none;
+}
+@media (max-width: 899px) {
+  #sheet {
+    left: 12px;
+    right: 12px;
+    width: auto;
+    top: auto;
+    bottom: 198px;
+    max-height: 46%;
+    height: auto;
+  }
+}
+@media (max-width: 640px) {
+  #sheet {
+    left: 8px;
+    right: 8px;
+    bottom: 190px;
+    max-height: 44%;
+  }
+  h1 {
+    font-size: 20px;
+  }
+  header {
+    left: 8px;
+    top: 8px;
+    padding: 7px 12px 8px;
+  }
+  header p {
+    font-size: 14px;
+  }
+}
