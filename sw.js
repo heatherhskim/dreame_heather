@@ -14,6 +14,7 @@ const FILES = [
   'src/doll.js',
   'src/house.js',
   'src/life.js',
+  'src/mind.js',
   'src/main.js',
   'fonts/Galmuri11.woff2',
   'fonts/Galmuri11-Bold.woff2',

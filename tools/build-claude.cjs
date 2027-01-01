@@ -16,6 +16,18 @@ const FONTS = [
 const SEARCH =
   'AI Heather is a doll who lives in a cut-away 3D dollhouse in real time. She cooks, makes beats, cuts collages, bathes and sleeps on her own city’s clock, and comes out in a new outfit each day. You type what she likes, what she does and which style she wears, pick or describe her house, preview her day on a timeline and talk to her. Also a virtual dollhouse, dress-up avatar, digital twin or life sim.';
 
+/* the part of each agent's page that Claude reads: everything under the first line of dashes */
+function agents() {
+  const pages = {};
+  for (const f of fs.readdirSync(path.join(root, 'agents')).filter(f => f.endsWith('.md') && f !== 'README.md'))
+    pages[f.replace('.md', '')] = read('agents/' + f)
+      .split(/^---$/m)
+      .slice(1)
+      .join('---')
+      .trim();
+  return pages;
+}
+
 function build() {
   let html = read('index.html');
   const swap = (from, to) => {
@@ -44,12 +56,21 @@ function build() {
     if (js.includes('</script')) throw new Error(f + ' would close its own script tag');
     return `<script>\n${js}</script>`;
   });
+  const pages = JSON.stringify(agents()).replace(/</g, '\\u003c');
+  swap(
+    '<div id="toast" role="status"></div>',
+    `<div id="toast" role="status"></div>\n    <script>\nconst AGENTS = ${pages};\n</script>`,
+  );
   if (/(src|href)="(?!https:\/\/)/.test(html.replace(/<script>[\s\S]*?<\/script>/g, '')))
     throw new Error('a local file is still linked');
   return html;
 }
 
-const html = build();
-fs.mkdirSync(path.join(root, 'dist'), { recursive: true });
-fs.writeFileSync(path.join(root, 'dist/claude.html'), html);
-console.log(`dist/claude.html, ${Math.round(Buffer.byteLength(html) / 1024)} KB`);
+module.exports = { agents, build };
+
+if (require.main === module) {
+  const html = build();
+  fs.mkdirSync(path.join(root, 'dist'), { recursive: true });
+  fs.writeFileSync(path.join(root, 'dist/claude.html'), html);
+  console.log(`dist/claude.html, ${Math.round(Buffer.byteLength(html) / 1024)} KB`);
+}

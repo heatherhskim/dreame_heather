@@ -12,7 +12,10 @@
     tab = '',
     drafts = {},
     busy = '',
-    log = [],
+    mind = { notes: [], log: [] }, // what she remembers, and what was said
+    fresh = null, // the newest taste, with a way back
+    shelf = null, // where pictures are kept inside Claude
+    show = null, // a new outfit she is showing off, and until when
     sampleFn;
   const stop = m => {
     $('load').textContent = m;
@@ -51,8 +54,9 @@
   /* The app keeps only what was changed in it, so a new heather.js still reaches someone who picked another house. */
   const changes = () =>
     Object.fromEntries(Object.entries(cfg).filter(([k, v]) => JSON.stringify(v) !== JSON.stringify(START[k])));
-  const saveCfg = () => store.put('app/cfg', inClaude ? cfg : changes()),
-    saveDay = () => store.put('days/' + day.key, day);
+  const saveCfg = () => store.put('app/cfg', inClaude ? { ...cfg, pins: cfg.pins.filter(p => p.id) } : changes()),
+    saveDay = () => store.put('days/' + day.key, day),
+    saveMind = () => store.put('mind/talk', mind);
 
   /* ---------- time ---------- */
   function now() {
@@ -82,6 +86,65 @@
       written[k] = d ? cleanDay(d, k, cfg) : null; // not written yet: the lists make the day
     }
     return written[k];
+  }
+
+  /* ---------- pictures on the moodboard ---------- */
+  /* Inside Claude they are kept with the page; in the app they stay in this browser. The newest four hang in the bedroom. */
+  const pictureOf = p => (p.id ? '/_blob/' + p.id : p.data);
+  const loaded = new Map();
+  function loadPicture(p) {
+    const src = pictureOf(p);
+    if (!loaded.has(src))
+      loaded.set(
+        src,
+        new Promise(done => {
+          const i = new Image();
+          i.onload = () => done(i);
+          i.onerror = () => done(null);
+          i.src = src;
+        }),
+      );
+    return loaded.get(src);
+  }
+  async function hangPins() {
+    const h = house,
+      pictures = await Promise.all(cfg.pins.slice(-FRAMES.length).reverse().map(loadPicture));
+    if (h === house) h.hang(pictures.filter(Boolean));
+  }
+  async function shrink(file, max) {
+    const url = URL.createObjectURL(file);
+    try {
+      const i = new Image();
+      i.src = url;
+      await i.decode();
+      const k = Math.min(1, max / Math.max(i.naturalWidth, i.naturalHeight)),
+        c = document.createElement('canvas');
+      c.width = Math.round(i.naturalWidth * k);
+      c.height = Math.round(i.naturalHeight * k);
+      c.getContext('2d').drawImage(i, 0, 0, c.width, c.height);
+      return c;
+    } finally {
+      URL.revokeObjectURL(url);
+    }
+  }
+  const asBlob = c => new Promise(done => c.toBlob(done, 'image/jpeg', 0.85));
+  async function keepPicture(canvas, blob, from) {
+    const p = { from };
+    if (shelf)
+      try {
+        p.id = (await shelf.upload(blob)).id;
+      } catch {
+        toast('사진을 저장하지 못했어. 이번에만 걸어둘게.');
+      }
+    if (!p.id) p.data = canvas.toDataURL('image/jpeg', 0.8);
+    cfg.pins = [...cfg.pins, p].slice(-12);
+    hangPins();
+    return p;
+  }
+  function unpin(p) {
+    cfg.pins = cfg.pins.filter(x => x !== p);
+    if (p.id) shelf?.delete(p.id).catch(() => {});
+    hangPins();
   }
 
   /* ---------- stage ---------- */
@@ -130,6 +193,7 @@
     }
     house = buildHouse(styleNow());
     S.add(house.group);
+    hangPins();
     lightAt = -1;
   }
   const doll = new Doll();
@@ -671,20 +735,46 @@
     b.onclick = fn;
     return b;
   };
-  const field = (k, label, hint, rows = 2) => {
-    const w = el('label', 'f');
-    w.append(el('b', '', label), el('span', 'hint', hint));
-    const a = document.createElement('textarea');
-    a.id = 'f-' + k;
-    a.rows = rows;
-    a.value = drafts[k] ?? cfg[k] ?? '';
-    a.maxLength = 400;
-    a.oninput = () => {
-      drafts[k] = a.value;
-    };
-    w.append(a);
-    return w;
+  const cross = (label, fn) => {
+    const b = btn('×', fn, 'x');
+    b.setAttribute('aria-label', label);
+    return b;
   };
+  /* what one taste turned into, with a way to move it or take it back */
+  function newest({ t, back }) {
+    const c = el('div', 'card'),
+      s = document.createElement('select'),
+      row = el('div', 'row');
+    for (const k in KINDS) {
+      const o = el('option', '', KINDS[k]);
+      o.value = k;
+      s.append(o);
+    }
+    s.value = t.kind;
+    s.setAttribute('aria-label', '어디에 넣을지');
+    s.onchange = () => {
+      t.kind = s.value;
+      cfg = addTaste(cfg, { ...t, look: null, things: [] });
+      saveCfg();
+      openTab('me');
+    };
+    row.append(
+      s,
+      btn('취소', () => {
+        for (const p of cfg.pins) if (!back.cfg.pins.some(q => pictureOf(q) === pictureOf(p))) unpin(p);
+        cfg = back.cfg;
+        fresh = null;
+        saveCfg();
+        putOn(back.look, back.why);
+        openTab('me');
+      }),
+    );
+    c.append(el('b', '', t.name));
+    if (t.look) c.append(el('p', '', `새 옷: ${t.look.name}`));
+    if (t.things.length) c.append(el('p', '', `새로 할 일: ${t.things.map(x => x.text).join(', ')}`));
+    c.append(row);
+    return c;
+  }
   const panels = {
     today(B) {
       B.append(
@@ -696,11 +786,17 @@
             : '미리 보는 중이야. "지금으로"를 누르면 실제 시간으로 돌아가.',
         ),
       );
+      if (day.note) {
+        const n = el('div', 'note');
+        n.append(el('b', '', '진짜 헤더한테'), el('p', '', day.note));
+        B.append(n);
+      }
       const u = el('ol', 'day');
       day.blocks.forEach(b => {
         const li = el('li');
         li.dataset.m = b.m;
         const q = btn('', () => {
+          show = null;
           scrub = b.m + 1;
           playing = false;
           step(true);
@@ -746,18 +842,96 @@
         btn('다른 거 입어봐', other),
       );
       B.append(row, el('p', 'hint', `좋아와 별로는 기억해뒀다가 ${inClaude ? '다음 날' : '다른'} 옷 고를 때 써.`));
+      if (cfg.closet.length) {
+        const c = el('div', 'chips');
+        for (const q of cfg.closet.slice(-12).reverse())
+          c.append(
+            btn(
+              q.name,
+              () => {
+                putOn(q, `"${q.from}" 느낌이 당겼어.`);
+                openTab('look');
+              },
+              'chip' + (q.name === l.name ? ' on' : ''),
+            ),
+          );
+        B.append(el('h3', '', '취향에서 나온 옷'), c);
+      }
     },
     me(B) {
+      const f = el('form', 'ask throw'),
+        i = document.createElement('input'),
+        go = btn(busy === 'taste' ? '입어보는 중…' : '던지기', null, 'main');
+      i.id = 'f-throw';
+      i.placeholder = '예: 발레코어, 스튜디오 차리기';
+      i.maxLength = 60;
+      i.autocomplete = 'off';
+      i.value = drafts.throw || '';
+      i.setAttribute('aria-label', '요즘 꽂힌 것');
+      i.oninput = () => {
+        drafts.throw = i.value;
+      };
+      go.type = 'submit';
+      f.append(i, go);
+      f.onsubmit = e => {
+        e.preventDefault();
+        throwIn(i.value.trim());
+      };
+      const file = document.createElement('input');
+      file.type = 'file';
+      file.accept = 'image/*';
+      file.hidden = true;
+      file.id = 'f-pic';
+      file.onchange = () => file.files[0] && throwIn(i.value.trim(), file.files[0]);
       B.append(
-        el('p', 'lead', '여기 적은 대로 살아. 쉼표로 나눠서 적어줘.'),
-        field('persona', '어떤 헤더야?', 'AI Heather의 성격이 되는 글이야', 3),
-        field('like', '좋아하는 것', '취미, 장르, 물건 아무거나'),
-        field('work', '하는 일', '요즘 만드는 것들'),
-        field('home', '집에서 할 만한 일', '진짜 집에서 하는 것'),
-        field('dream', '드림홈에서 하고 싶은 일', '아직 못 해본 것도 좋아'),
-        field('style', '좋아하는 스타일', '이걸 보고 매일 옷을 골라'),
-        btn(busy === 'day' ? '하루 짜는 중…' : '이걸로 하루 만들기', plan, 'main', 'b-me'),
+        el('p', 'lead', '요즘 꽂힌 거 아무거나 던져줘. 옷이든 음악이든 되고 싶은 모습이든, 바로 내 하루에 넣을게.'),
+        f,
+        btn('사진 던지기', () => file.click(), 'wide', 'b-pic'),
+        file,
       );
+      if (fresh) B.append(newest(fresh));
+      if (cfg.pins.length) {
+        const g = el('div', 'pins');
+        for (const p of [...cfg.pins].reverse()) {
+          const w = el('span', 'pin'),
+            m = document.createElement('img');
+          m.src = pictureOf(p);
+          m.alt = p.from ? `${p.from} 사진` : '무드보드 사진';
+          w.append(
+            m,
+            cross(`${m.alt} 빼기`, () => (unpin(p), saveCfg(), openTab('me'))),
+          );
+          g.append(w);
+        }
+        B.append(el('h3', '', '사진'), el('p', 'hint', '새로 넣은 네 장은 내 침실 벽에 걸려.'), g);
+      }
+      for (const k in KINDS) {
+        const c = el('div', 'chips');
+        for (const name of items(cfg[k])) {
+          const w = el('span', 'chip', name);
+          w.append(cross(`${name} 빼기`, () => ((cfg = dropTaste(cfg, k, name)), saveCfg(), openTab('me'))));
+          c.append(w);
+        }
+        if (!c.children.length)
+          c.append(el('span', 'hint', k === 'goal' ? '어떤 헤더가 되고 싶은지 위에 던져줘.' : '아직 없어.'));
+        B.append(el('h3', '', KINDS[k]), c);
+      }
+      const d = document.createElement('details'),
+        w = el('label', 'f'),
+        a = document.createElement('textarea');
+      d.append(el('summary', '', '내 성격'));
+      a.id = 'f-persona';
+      a.rows = 4;
+      a.maxLength = 400;
+      a.value = cfg.persona;
+      a.onchange = () => {
+        cfg.persona = a.value.trim() || START.persona;
+        saveCfg();
+        toast('성격을 바꿨어.');
+      };
+      w.append(el('span', 'hint', '말투랑 태도가 여기서 나와'), a);
+      d.append(w);
+      B.append(d, btn(busy === 'day' ? '하루 짜는 중…' : '이걸로 하루 다시 만들기', plan, 'main', 'b-me'));
     },
     home(B) {
       const g = el('div', 'styles');
@@ -824,13 +998,19 @@
       const u = el('div', 'log');
       u.id = 'log';
       u.setAttribute('aria-live', 'polite');
-      (log.length ? log : [{ t: LINES[cur.act][0] }]).forEach(l => u.append(el('p', l.me ? 'me' : '', l.t)));
-      if (busy === 'talk') u.append(el('p', 'wait', '…'));
+      (mind.log.length ? mind.log : [{ t: LINES[cur.act][0] }]).forEach(l =>
+        u.append(el('p', l.me ? 'me' : l.did ? 'did' : '', l.t)),
+      );
+      if (busy === 'talk') {
+        const w = el('p', '', '…');
+        w.id = 'wait';
+        u.append(w);
+      }
       const f = el('form', 'ask'),
         i = document.createElement('input');
       i.id = 'f-msg';
       i.placeholder = '뭐 해?';
-      i.maxLength = 200;
+      i.maxLength = 400;
       i.autocomplete = 'off';
       i.value = drafts.msg || '';
       i.setAttribute('aria-label', 'AI Heather에게 말 걸기');
@@ -844,11 +1024,13 @@
         e.preventDefault();
         talk(i.value.trim());
       };
+      if (!mind.log.length)
+        for (const t of ['오늘 밤에 같이 영화 보자', '다른 옷 입어봐', '이번 주에 뭐부터 하면 좋을까?'])
+          u.append(btn(t, () => talk(t), 'chip idea'));
       B.append(u, f);
-      u.scrollTop = 1e6;
     },
   };
-  const NAMES = { today: '오늘', look: '착장', me: '나', home: '집', ...(inClaude && { talk: '말 걸기' }) };
+  const NAMES = { today: '오늘', look: '착장', me: '무드보드', home: '집', ...(inClaude && { talk: '말 걸기' }) };
   function openTab(t) {
     const keep = t === tab ? $('body').scrollTop : 0;
     tab = t;
@@ -860,7 +1042,7 @@
     $('title').textContent = NAMES[t];
     $('body').replaceChildren();
     panels[t]($('body'));
-    $('body').scrollTop = keep;
+    $('body').scrollTop = t === 'talk' ? 1e6 : keep;
     if (t === 'talk') $('f-msg').focus({ preventScroll: true });
   }
 
@@ -871,6 +1053,7 @@
     worn = '';
     step(true);
     if (tab) openTab(tab);
+    greet();
   }
   function ensureDay() {
     const k = now().key;
@@ -917,18 +1100,33 @@
       : e?.code === 'not_granted'
         ? '클로드 사용을 허락해야 새로 짤 수 있어.'
         : '클로드 답을 못 받았어. 다시 눌러줘.';
-  function takeDrafts() {
-    for (const k of LISTS)
-      if (typeof drafts[k] === 'string') {
-        cfg[k] = drafts[k].trim() || START[k];
-        delete drafts[k];
+  const handOver = (promise, fallback = null) => promise.catch(() => fallback);
+  /* the last three diaries, so one day can lead to the next */
+  const diary = new Map();
+  async function past(key) {
+    const out = [];
+    for (let i = 3; i > 0; i--) {
+      const k = dayBefore(key, i);
+      if (!diary.has(k)) {
+        const d = (await store.get('days/' + k)) || store.local('days/' + k);
+        diary.set(k, d?.diary ? { key: k, diary: d.diary, look: d.look?.name || '' } : null);
       }
+      if (diary.get(k)) out.push(diary.get(k));
+    }
+    return out;
   }
+  /* her note to Heather is the first thing she says each day */
+  function greet() {
+    if (!started || scrub !== null || !day.note || cur?.act === 'sleep' || store.local('greeted') === day.key) return;
+    store.local('greeted', day.key);
+    say(day.note, 10);
+  }
+
+  /* ----- the day agent ----- */
   async function plan(quiet) {
     quiet = quiet === true;
     if (busy) return;
     if (!quiet) {
-      takeDrafts();
       cfg.salt++;
       saveCfg();
     }
@@ -946,7 +1144,7 @@
     openTab(tab);
     if (!quiet) say('잠깐, 오늘 뭐 할지 생각 중', 60);
     try {
-      const d = cleanDay(await s.json(dayPrompt(cfg, k), { cache: false }), k, cfg);
+      const d = cleanDay(await s.json(ask.day(AGENTS.day, cfg, k, await past(k), mind.notes), { cache: false }), k, cfg);
       if (!d) throw 0;
       busy = '';
       if (!quiet) sayEnd = 0;
@@ -965,6 +1163,8 @@
       toast(why(e));
     }
   }
+
+  /* ----- clothes ----- */
   function rate(v) {
     const n = day.look.name;
     cfg.liked = cfg.liked.filter(x => x !== n);
@@ -976,22 +1176,70 @@
     say(v ? '역시 나랑 취향이 똑같네' : '알았어, 기억해둘게');
     openTab('look');
   }
+  /* she runs to the mirror, shows it off for a moment and goes back to what she was doing */
+  function putOn(look, why) {
+    day = { ...day, look, why };
+    worn = '';
+    saveDay();
+    show = { b: { m: now().m, act: 'outfit', text: '새 옷 입어보기', say: '' }, end: clock + 20 };
+    if (cur.act === 'outfit') poof(doll.root.position);
+    step(false);
+  }
   function other() {
     cfg.salt++;
     const c = chooseLook(cfg, day.key, day.look.name);
-    day = { ...day, look: c.look, why: c.why };
-    worn = '';
-    if (!ACTS[cur.act].wear) {
-      dress(cur.act);
-      poof(doll.root.position);
-    } else if (!steps.length) {
-      dress('outfit');
-      poof(doll.root.position);
-      toast('원래는 집옷 입을 시간인데 입어봤어.');
-    }
-    saveDay();
+    putOn(c.look, c.why);
     openTab('look');
   }
+
+  /* ----- the taste agent ----- */
+  async function throwIn(text, file) {
+    if (busy || (!text && !file)) return;
+    let canvas, blob;
+    if (file)
+      try {
+        canvas = await shrink(file, 1024);
+        blob = await asBlob(canvas);
+      } catch {
+        toast('이 사진은 못 열었어. JPG나 PNG로 던져줘.');
+        return;
+      }
+    const back = { cfg: JS(cfg), look: day.look, why: day.why },
+      s = await claudeFn();
+    let t = null;
+    if (s) {
+      busy = 'taste';
+      openTab(tab);
+      say('잠깐, 이거 입어보고 올게', 90);
+      try {
+        const seen = blob && (await handOver(s.limits()))?.images;
+        if (!text && !seen) throw { code: 'images_unavailable' };
+        const page = ask.taste(AGENTS.taste, cfg, text, seen);
+        t = cleanTaste(await s.json(page, { cache: false, ...(seen && { images: blob }) }), text || '사진');
+      } catch (e) {
+        if (e?.code !== 'images_unavailable') toast(why(e));
+      }
+      busy = '';
+      sayEnd = 0;
+    }
+    if (!t && text) t = sortTaste(text);
+    if (canvas) {
+      const small = blob && !shelf ? await shrink(blob, 480) : canvas;
+      await keepPicture(small, blob, t?.name || '');
+    }
+    drafts.throw = '';
+    if (t) {
+      cfg = addTaste(cfg, t);
+      fresh = { t, back };
+      if (t.look || t.found) putOn(t.look || t.found, `"${t.name}" 던져줘서 바로 입어봤어.`);
+    }
+    saveCfg();
+    openTab(tab);
+    say(t ? t.say || `${t.name}, 적어뒀어` : '이 사진 내 방에 걸어둘게');
+    return t;
+  }
+
+  /* ----- the house agent ----- */
   async function decorate() {
     if (busy) return;
     const t = (drafts.wish ?? cfg.wish ?? '').trim();
@@ -1008,7 +1256,7 @@
     busy = 'home';
     openTab('home');
     try {
-      const h = cleanHouse(await s.json(housePrompt(t), { cache: false }));
+      const h = cleanHouse(await s.json(ask.house(AGENTS.house, t), { cache: false }));
       if (!h) throw 0;
       custom = h;
       cfg.house = 'custom';
@@ -1025,39 +1273,91 @@
       toast(why(e));
     }
   }
+
+  /* ----- the talk agent: answers, then does what it said ----- */
+  const firstBit = t => (t.length < 90 ? t : (/^.{20,90}?[.!?…](?=\s|$)/.exec(t) || [t.slice(0, 84) + '…'])[0]);
+  const did = t => mind.log.push({ did: 1, t });
   async function talk(t) {
     if (!t || busy) return;
     drafts.msg = '';
-    log.push({ me: 1, t });
+    mind.log.push({ me: 1, t });
     const s = await claudeFn();
     if (!s) {
       const a = LINES[cur.act][Math.floor(Math.random() * LINES[cur.act].length)];
-      log.push({ t: a });
+      mind.log.push({ t: a });
       say(a);
       openTab('talk');
       return;
     }
     busy = 'talk';
     openTab('talk');
+    let a = null;
     try {
       const n = now(),
-        r = await s(
-          chatPrompt(cfg, { m: n.m, room: SPOTS[ACTS[cur.act].at].room, text: cur.text, look: day.look.name }, log.slice(-10)),
-          { cache: false },
-        );
-      const a = String(r.text || '')
-        .trim()
-        .replace(/^AI Heather:\s*/, '')
-        .slice(0, 220);
-      log.push({ t: a || '…' });
-      busy = '';
-      say(a, 7);
+        here = {
+          m: n.m,
+          room: ROOMS[SPOTS[ACTS[cur.act].at].room].name,
+          text: cur.text,
+          look: day.look.name,
+          rest: day.blocks.filter(b => b.m > n.m).slice(0, 8),
+          hers: hm(new Date().getHours() * 60 + new Date().getMinutes()),
+        };
+      const page = ask.talk(AGENTS.talk, cfg, here, await past(day.key), mind.notes, mind.log.slice(-18));
+      const live = ({ text }) => {
+        const w = $('wait'),
+          words = partSay(text);
+        if (!w || !words) return;
+        w.textContent = words;
+        $('body').scrollTop = 1e6;
+      };
+      a = cleanTalk(await s.json(page, { cache: false, onText: live }), cfg, n.m);
+      if (!a) throw 0;
+      mind.log.push({ t: a.say });
     } catch (e) {
-      busy = '';
       toast(why(e));
     }
-    log = log.slice(-30);
+    busy = '';
+    if (a) {
+      say(firstBit(a.say), 8);
+      await carryOut(a.do);
+    }
+    mind.log = mind.log.slice(-60);
+    saveMind();
     openTab('talk');
+  }
+  async function carryOut(todo) {
+    for (const d of todo) {
+      if (d.remember) {
+        mind.notes = [...mind.notes.filter(x => x !== d.remember), d.remember].slice(-60);
+        did(`기억해뒀어: ${d.remember}`);
+      } else if (d.wear) {
+        putOn(d.wear, '너랑 얘기하다가 갈아입었어.');
+        did(`갈아입었어: ${d.wear.name}`);
+      } else if (d.act) {
+        day = { ...day, blocks: replan(day.blocks, [{ m: Math.floor(now().m), act: d.act, text: d.text, say: '' }]) };
+        keepDay();
+        did(`지금부터 ${d.text}`);
+      } else if (d.plan) {
+        day = { ...day, blocks: replan(day.blocks, d.plan) };
+        keepDay();
+        did(`오늘 계획을 바꿨어: ${d.plan.map(b => `${hm24(b.m)} ${b.text}`).join(', ')}`);
+      } else if (d.house) {
+        cfg.house = d.house;
+        build();
+        saveCfg();
+        step(true);
+        did(`집을 바꿨어: ${STYLES[d.house].name}`);
+      } else if (d.taste) {
+        openTab('talk');
+        const t = await throwIn(d.taste);
+        if (t) did(`무드보드에 넣었어: ${t.name}${t.look ? ` (새 옷: ${t.look.name})` : ''}`);
+      }
+    }
+  }
+  function keepDay() {
+    strip();
+    saveDay();
+    step(false);
   }
   function town() {
     $('path').setAttribute('d', skyline[CITIES[cfg.city].sky]());
@@ -1074,7 +1374,8 @@
       ensureDay();
       return;
     }
-    const { b } = blockAt(day, n.m);
+    if (show && clock > show.end) show = null;
+    const b = show ? show.b : blockAt(day, n.m).b;
     light(n, fast);
     if (!cur || b !== cur) go(b, fast && !playing);
     else if (fast && !steps.length) {
@@ -1098,6 +1399,7 @@
   };
   $('scrub').oninput = e => {
     const first = scrub === null;
+    show = null;
     scrub = +e.target.value;
     playing = false;
     $('play').textContent = '빨리 감기';
@@ -1248,6 +1550,7 @@
     if (!started && clock > 2.4) {
       started = 1;
       if (!focus) view(true);
+      greet();
     }
     move(dt);
     doll.update(dt);
@@ -1290,6 +1593,7 @@
     cfg = { ...START, ...s0 };
     custom = s0.custom ? cleanHouse(s0.custom) : null;
   }
+  mind = { ...mind, ...store.local('mind/talk') };
   const boot = d => {
     if (d && d.drafts) drafts = d.drafts;
     if (d && d.tab) openTab(d.tab);
@@ -1311,12 +1615,15 @@
     window.claude?.hot?.snapshot?.(() => ({ drafts, tab }));
     if (window.claude?.hot?.ready) window.claude.hot.ready(boot);
     else boot(window.claude?.hot?.data);
+    if (inClaude) handOver(window.claude.use('assets')).then(a => (shelf = a));
     if (inClaude)
       window.claude
         .use('db')
         .then(async db => {
           if (!db) return;
           store.db = db;
+          const m = await store.get('mind/talk');
+          if (m) mind = { notes: m.notes || [], log: m.log || [] };
           const c = await store.get('app/cfg');
           if (c && JSON.stringify({ ...START, ...c }) !== JSON.stringify(cfg)) {
             const h = cfg.house,
@@ -1325,6 +1632,7 @@
             custom = c.custom ? cleanHouse(c.custom) : null;
             if (cfg.house !== h || JSON.stringify(custom) !== hc) build();
             town();
+            hangPins();
             day = null;
             cur = null;
             ensureDay();

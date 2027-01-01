@@ -34,6 +34,7 @@ for (const file of files)
     );
     assert.equal(day.why, raw.why);
     assert.equal(day.diary, raw.diary);
+    assert.equal(day.note, raw.note || '');
 
     const same = (kept, asked, at) => {
       for (const [k, v] of Object.entries(asked)) {

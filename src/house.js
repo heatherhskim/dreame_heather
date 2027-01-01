@@ -96,6 +96,13 @@ const ROOMS = {
   bath: { name: '욕실', x: 2.4, y: 0 },
   studio: { name: '작업실', x: 0, y: 6.32 },
 };
+/* the bedroom frames: x, y, width, height. Pictures from the moodboard hang in them. */
+const FRAMES = [
+  [-0.5, 1.72, 0.5, 0.64],
+  [-1.13, 1.9, 0.4, 0.4],
+  [0.12, 1.95, 0.36, 0.46],
+  [0.1, 1.5, 0.32, 0.32],
+];
 /* places she can be: x and z inside the room, seat height, turn */
 const SPOTS = {
   island: { room: 'kitchen', x: -0.8, z: -0.12, r: 0.08, out: 0.22 },
@@ -615,10 +622,10 @@ function buildHouse(st, env) {
     b.box(0.012, 0.012, 0.2, au, 2.17, 0.15, 0.55, { ...G, r: 0, ry: 0.5 });
     for (let i = 0; i < 6; i++)
       b.box(0.02, 0.3, 0.3, [f2, '#e9d7bd', st.leaf, ink, fb, '#8a6a9a'][i], 2.02 + i * 0.024, 0, 0.98, { r: 0.004, rz: -0.08 });
-    frame(-0.5, 1.72, 0.5, 0.64, shade(f2, 0.1), { face: '#f0cfc0' });
-    frame(-1.13, 1.9, 0.4, 0.4, '#f6e9dc', { rose: 1 });
-    frame(0.12, 1.95, 0.36, 0.46, '#2f2b46', { moon: 1 });
-    frame(0.1, 1.5, 0.32, 0.32, '#f3e2dc', { rose: 1 });
+    frame(...FRAMES[0], shade(f2, 0.1), { face: '#f0cfc0' });
+    frame(...FRAMES[1], '#f6e9dc', { rose: 1 });
+    frame(...FRAMES[2], '#2f2b46', { moon: 1 });
+    frame(...FRAMES[3], '#f3e2dc', { rose: 1 });
   });
   room('closet', () => {
     /* rail of clothes */
@@ -1440,12 +1447,40 @@ function buildHouse(st, env) {
   bl.castShadow = bl.receiveShadow = true;
   bl.visible = false;
   g.add(bl);
+  let hung = [];
   return {
     group: g,
     mats: M,
     blanket: bl,
     screen: { ctx: sc.getContext('2d'), tex: st2 },
+    /* pictures go over the painted ones, newest first */
+    hang(pictures) {
+      for (const q of hung) {
+        g.remove(q);
+        q.geometry.dispose();
+        q.material.map.dispose();
+        q.material.dispose();
+      }
+      hung = pictures.slice(0, FRAMES.length).map((img, i) => {
+        const [x, y, w, h] = FRAMES[i],
+          W = w - 0.07,
+          H = h - 0.07;
+        const t = canvasTex(320, Math.round((320 * H) / W), (c, cw, ch) => {
+          const k = Math.max(cw / img.width, ch / img.height);
+          c.drawImage(img, (cw - img.width * k) / 2, (ch - img.height * k) / 2, img.width * k, img.height * k);
+        });
+        const q = new T.Mesh(
+          new T.PlaneGeometry(W, H),
+          new T.MeshStandardMaterial({ map: t, roughness: 0.6, envMapIntensity: 0.4 }),
+        );
+        q.position.set(ROOMS.bedroom.x + x, ROOMS.bedroom.y + y + h / 2, ZB + 0.088);
+        q.receiveShadow = true;
+        g.add(q);
+        return q;
+      });
+    },
     dispose() {
+      this.hang([]);
       g.traverse(o => {
         if (o.isMesh) {
           o.geometry.dispose();
