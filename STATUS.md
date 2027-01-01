@@ -16,8 +16,8 @@ _2 January 2027_
 ## Not checked yet
 
 - [ ] The agents with the real Claude, apart from the day agent. They were tested with a stand-in that gives fixed answers.
-- [ ] On Heather's own Mac and phone. So far it has run only in Chromium on Linux.
-- [ ] On GitHub Pages itself. A local copy of the same address layout works.
+- [ ] On Heather's Mac and phone. It has run in Chromium on Linux and on her Windows laptop.
+- [ ] Installing her from the GitHub Pages link. The page itself opens and runs there.
 
 ## Ideas
 

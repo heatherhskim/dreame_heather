@@ -31,7 +31,7 @@ async function open({ w = 1400, h = 900, page = process.env.PAGE || '', root } =
   const problems = [];
   tab.on('pageerror', e => problems.push(e.message));
   tab.on('console', m => m.type() === 'error' && problems.push(m.text()));
-  await tab.goto(url + page);
+  await tab.goto(url + page, { waitUntil: 'networkidle' }); // today's file has arrived too
   await tab.waitForFunction('window.ready', { timeout: 60000 });
   const end = async () => {
     await browser.close();

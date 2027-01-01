@@ -69,23 +69,23 @@
 
   /* ---------- days written ahead ---------- */
   /* The app can't ask Claude. It reads the day Claude wrote into days/<date>.json, as long as her lists are still the ones in heather.js. */
-  const written = {};
+  const written = {},
+    asked = {};
   const changedLists = () => [...LISTS, 'city'].some(k => cfg[k] !== START[k]);
+  async function fetchWritten(k) {
+    let d;
+    try {
+      const r = await fetch(`days/${k}.json`);
+      if (r.ok) store.local('written', { k, d: (d = await r.json()) });
+    } catch {
+      const last = store.local('written'); // offline: the day is still the one she started
+      if (last?.k === k) d = last.d;
+    }
+    return (written[k] = d ? cleanDay(d, k, cfg) : null); // not written yet: the lists make the day
+  }
   async function readWritten(k) {
     if (inClaude || changedLists() || !location.protocol.startsWith('http')) return null;
-    if (written[k] === undefined) {
-      written[k] = null;
-      let d;
-      try {
-        const r = await fetch(`days/${k}.json`);
-        if (r.ok) store.local('written', { k, d: (d = await r.json()) });
-      } catch {
-        const last = store.local('written'); // offline: the day is still the one she started
-        if (last?.k === k) d = last.d;
-      }
-      written[k] = d ? cleanDay(d, k, cfg) : null; // not written yet: the lists make the day
-    }
-    return written[k];
+    return (asked[k] ??= fetchWritten(k)); // whoever asks while it is still on its way waits for the same answer
   }
 
   /* ---------- pictures on the moodboard ---------- */
@@ -1064,7 +1064,7 @@
     if (inClaude) syncDay(k);
     else if (!kept && !written[k])
       readWritten(k).then(d => {
-        if (d && day.key === k && !store.local('days/' + k)) setDay(d);
+        if (d && !changedLists() && day.key === k && !store.local('days/' + k)) setDay(d);
       });
   }
   let tried = '';
