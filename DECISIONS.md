@@ -47,3 +47,11 @@
 **Decision:** Throwing in one taste makes one outfit and one or two new things to do, and she runs to the mirror to show it right away. Pictures hang in her bedroom.
 
 **Consequences:** Every taste can be taken back in one tap, together with the clothes it brought. The closet keeps the newest 40.
+
+## 2027-01-02: Any AI can build her
+
+**Context:** Heather wants to work with more than one AI and with her own art programs, and she decides by looking, not by reading code.
+
+**Decision:** GitHub is the workshop. Orders are issues, the rules are one page that every Builder reads (`AGENTS.md`), and work comes back as a pull request with tests and before and after pictures that GitHub makes itself.
+
+**Consequences:** Builders can be swapped, or put on the same Order side by side. Nothing reaches `main` without Heather's merge. Pictures are kept under `refs/pictures/`, outside the branches, so a clone stays small.

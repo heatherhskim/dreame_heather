@@ -18,8 +18,15 @@ _Avoid_: Profile, settings
 One thing thrown into the Moodboard, in words or as a picture.
 
 **Agent**:
-One job for Claude, written as one page in `agents/`.
+One job inside AI Heather's mind, written as one page in `agents/`. Claude does it.
 _Avoid_: Prompt, bot
+
+**Builder**:
+An AI that works on this repo, such as Claude or Codex.
+
+**Order**:
+One thing Heather wants built or changed: what, reference, done when, leave alone. It is an issue on GitHub.
+_Avoid_: Ticket, task, request
 
 **Closet**:
 Every Look she can choose from. Some were there from the start, others came from a Taste.

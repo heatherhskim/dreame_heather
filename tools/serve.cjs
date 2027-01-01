@@ -18,12 +18,12 @@ const TYPES = {
   '.woff2': 'font/woff2',
 };
 
-function serve(port = 0) {
+function serve(port = 0, root = ROOT) {
   const server = http.createServer((req, res) => {
     const name = decodeURIComponent(req.url.split('?')[0]).replace(/^\/ai-heather\//, '/');
-    const file = path.join(ROOT, name.endsWith('/') ? name + 'index.html' : name);
+    const file = path.join(root, name.endsWith('/') ? name + 'index.html' : name);
     fs.readFile(file, (err, data) => {
-      const ok = !err && file.startsWith(ROOT);
+      const ok = !err && file.startsWith(root);
       res.writeHead(ok ? 200 : 404, { 'content-type': TYPES[path.extname(file)] || 'text/plain' });
       res.end(ok ? data : 'not here');
     });

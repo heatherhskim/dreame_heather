@@ -21,9 +21,10 @@ function playwright() {
   throw new Error('Playwright is missing: npm i -g playwright && npx playwright install chromium');
 }
 
-async function open({ w = 1400, h = 900, page = process.env.PAGE || '' } = {}) {
-  const { url, close } = await serve();
+async function open({ w = 1400, h = 900, page = process.env.PAGE || '', root } = {}) {
+  const { url, close } = await serve(0, root);
   const browser = await playwright().chromium.launch({
+    channel: process.env.CI ? 'chrome' : undefined, // GitHub's machines come with Chrome
     args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'],
   });
   const tab = await browser.newPage({ viewport: { width: +w, height: +h } });
